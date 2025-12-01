@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cosmic Oracle - Your Future Revealed</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400..900&display=swap');
+    body {
+      font-family: 'Orbitron', sans-serif;
+      background: radial-gradient(circle at center, #111827 0%, #000000 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E5E7EB;
+    }
+    .container-box {
+      background-color: rgba(17, 24, 39, 0.8);
+      border: 1px solid #374151;
+      box-shadow: 0 0 40px rgba(59, 130, 246, 0.5),
+                  inset 0 0 10px rgba(59, 130, 246, 0.3);
+      max-width: 90%;
+      width: 700px;
+      min-height: 400px;
+      padding: 2.5rem;
+      transition: all 0.5s ease-in-out;
+    }
+    .glow-button {
+      background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.7);
+      transition: all 0.3s ease;
+      text-shadow: 0 0 5px #ffffff80;
+    }
+    .glow-button:hover {
+      background: linear-gradient(145deg, #1d4ed8, #3b82f6);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 1);
+      transform: translateY(-2px);
+    }
+    #video-feed {
+      border: 3px solid #10B981;
+      box-shadow: 0 0 20px #10B981;
+      transform: scaleX(-1);
+      width: 100%;
+      height: auto;
+      max-height: 350px;
+      object-fit: cover;
+    }
+    #player {
+      pointer-events: none;
+    }
+    .loading-text {
+      background: linear-gradient(45deg, #FDBA74, #EF4444, #FDBA74);
+      background-size: 200% 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: moveGradient 3s ease infinite;
+    }
+    @keyframes moveGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-container" class="container-box rounded-xl text-center flex flex-col items-center">
+    <h1 class="text-3xl sm:text-4xl font-extrabold text-[#93C5FD] mb-6 tracking-widest">
+      THE COSMIC ORACLE
+    </h1>
+    <p class="text-lg mb-8 text-gray-400">Gaze into the void. Your destiny awaits.</p>
+
+    <button id="start-button" class="glow-button px-8 py-4 text-xl font-bold rounded-full uppercase tracking-wider">
+      Tell My Future
+    </button>
+
+    <div id="video-stage" class="hidden w-full max-w-lg mt-4 flex flex-col items-center">
+      <p class="text-xl text-[#FCD34D] mb-4">SCANNING AURA SIGNATURE...</p>
+      <video id="video-feed" class="rounded-lg shadow-xl" autoplay playsinline muted></video>
+      <p class="text-sm mt-2 text-gray-500">(Please allow camera access)</p>
+    </div>
+
+    <div id="loading-stage" class="hidden w-full mt-10 text-center">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-4 border-t-4 border-indigo-500 mx-auto mb-6"></div>
+      <p class="text-2xl font-bold loading-text">LOADING YOUR FUTURE...</p>
+      <p class="text-sm mt-3 text-gray-500">Retrieving prophecy from the celestial archives...</p>
+    </div>
+
+    <div id="result-stage" class="hidden w-full max-w-xl mt-4">
+      <h2 class="text-2xl text-[#10B981] font-bold mb-4">THE ORACLE REVEALS:</h2>
+      <div class="aspect-video w-full" id="player-container"></div>
+      <button onclick="window.location.reload()"
+              class="mt-8 px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white font-semibold rounded-lg transition">
+        Consult the Oracle Again
+      </button>
+    </div>
+
+    <div id="message-box" class="mt-8 p-4 bg-red-900 border border-red-500 rounded-lg hidden">
+      <p id="error-text" class="text-red-300"></p>
+    </div>
+  </div>
+
+  <audio id="bg-music" src="https://cdn.pixabay.com/download/audio/2023/12/05/audio_xyz.mp3" loop></audio>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    const startButton = document.getElementById('start-button');
+    const videoStage = document.getElementById('video-stage');
+    const videoFeed = document.getElementById('video-feed');
+    const loadingStage = document.getElementById('loading-stage');
+    const resultStage = document.getElementById('result-stage');
+    const bgMusic = document.getElementById('bg-music');
+    const messageBox = document.getElementById('message-box');
+    const errorText = document.getElementById('error-text');
+    let currentStream = null;
+    let player;
+
+    function showMessage(message) {
+      errorText.textContent = message;
+      messageBox.classList.remove('hidden');
+    }
+
+    function showLoading() {
+      videoStage.classList.add('hidden');
+      loadingStage.classList.remove('hidden');
+      setTimeout(() => {
+        loadingStage.classList.add('hidden');
+        bgMusic.pause();
+        showFuture();
+      }, 8000);
+    }
+
+    function showFuture() {
+      if(currentStream){
+        currentStream.getTracks().forEach(track => track.stop());
+        currentStream = null;
+      }
+      resultStage.classList.remove('hidden');
+      player = new YT.Player('player-container', {
+        height: '360',
+        width: '640',
+        videoId: '6yl8f01CboU',
+        playerVars: {
+          autoplay: 1,
+          start: 12,
+          controls: 0,
+          rel: 0,
+          modestbranding: 1,
+        },
+        events: {
+          'onReady': (event) => event.target.playVideo(),
+          'onStateChange': onPlayerStateChange
+        }
+      });
+    }
+
+    function onPlayerStateChange(event) {
+      // If video ended, restart from 11 seconds
+      if(event.data === YT.PlayerState.ENDED){
+        player.seekTo(12, true);
+        player.playVideo();
+      }
+    }
+
+    async function startFutureTeller() {
+      startButton.classList.add('hidden');
+      messageBox.classList.add('hidden');
+      videoStage.classList.remove('hidden');
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        currentStream = stream;
+        videoFeed.srcObject = stream;
+        videoFeed.onloadedmetadata = () => videoFeed.play();
+
+        bgMusic.play().catch(err => console.warn("Autoplay blocked, user interaction required"));
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        showLoading();
+      } catch (err) {
+        startButton.classList.remove('hidden');
+        videoStage.classList.add('hidden');
+        showMessage("Camera access required to proceed.");
+      }
+    }
+
+    startButton.addEventListener('click', startFutureTeller);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      videoStage.classList.add('hidden');
+      loadingStage.classList.add('hidden');
+      resultStage.classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
